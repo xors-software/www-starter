@@ -67,7 +67,7 @@ If a port is already in use, override it. For example: `WEB_PORT=3100 PORT=3101 
 │   └── Dockerfile
 ├── ops/grafana/            # Provisioned dashboard and alert rules
 ├── docker-compose.yml      # Postgres + grafana/otel-lgtm
-├── .github/workflows/ci.yml
+├── .github/workflows/      # CI and the pre-release security scan
 └── package.json            # Root workspace config
 ```
 
@@ -204,6 +204,15 @@ For a deployed environment, point `OTEL_EXPORTER_OTLP_ENDPOINT` at your collecto
 4. A build of the server image (not pushed)
 
 Run the first three locally with `bun run check`. It needs the Postgres from `bun infra:up`.
+
+## Security
+
+Before each release, run the `security` workflow (**Actions → security → Run workflow**). It checks for secrets in git history, vulnerable dependencies and insecure code. It sends package names and versions to [OSV](https://osv.dev/), and no source code.
+
+For each new project:
+
+1. Turn on Dependabot alerts in the repository settings. A copied repository does not inherit them.
+2. Write a threat model with the [`threat-model` skill](https://github.com/xors-software/company-brain/tree/main/skills/threat-model) before production, and keep it in the project's private repository.
 
 ## Barrel Exports
 

@@ -1,0 +1,43 @@
+name: security
+
+# Run this by hand before each release: Actions > security > Run workflow.
+# It does not run on every push, to save Actions minutes. The pull_request
+# trigger only covers changes to this file.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/security.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Each scan runs even if an earlier one fails, so one run shows everything.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Secrets in git history (gitleaks 8.30.1)
+        run: >
+          docker run --rm -v "$PWD:/src:ro"
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /src --redact --verbose --no-banner
+
+      - name: Vulnerable dependencies (osv-scanner 2.7.1)
+        if: ${{ !cancelled() }}
+        run: >
+          docker run --rm -v "$PWD:/src:ro"
+          ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+          scan source --recursive /src
+
+      - name: Insecure code (semgrep 1.188.0)
+        if: ${{ !cancelled() }}
+        run: >
+          docker run --rm -v "$PWD:/src:ro" -w /src
+          semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+          semgrep scan --config p/default --metrics off --error
